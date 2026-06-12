@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # Database
+  db:
+    image: postgres:15
+    container_name: adaptive-db
+    environment:
+      POSTGRES_DB: adaptive_learning
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432" # Exposed for local tool access if needed
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Backend (serves frontend static files too)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: adaptive-backend
+    ports:
+      - "8080:8080"
+    environment:
+      # Override localhost with service name 'db'
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/adaptive_learning
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
